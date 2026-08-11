@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LABXNOVA IMAGE CONVERTER - BAYENTICS</title>
+<meta name="description" content="LABXNOVA image preparation tool by BAYENTICS.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#101828;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.page{width:min(820px,calc(100% - 32px));margin:auto;padding:42px 0 25px}.header{text-align:center}
+.logo{font-size:12px;font-weight:800;letter-spacing:.14em;color:#475467}.header h1{font-size:clamp(28px,5vw,43px);line-height:1.05;letter-spacing:-.03em;margin:10px 0}
+.subtitle{max-width:650px;margin:14px auto;color:#667085;line-height:1.6;font-size:15px}
+.card{margin-top:30px;background:#fff;border:1px solid #eaecf0;border-radius:24px;padding:24px;box-shadow:0 15px 45px rgba(16,24,40,.07)}
+.drop{display:block;text-align:center;border:2px dashed #cbd5e1;border-radius:18px;padding:48px 20px;cursor:pointer;transition:.2s}.drop:hover,.drop.drag{border-color:#111827;background:#f8fafc}
+input{display:none}.icon{font-size:40px}.drop-title{display:block;margin-top:10px;font-size:18px;font-weight:800}.drop-text{display:block;margin-top:5px;color:#667085;font-size:13px}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}.rule{border:1px solid #eaecf0;border-radius:13px;padding:12px;color:#667085;font-size:12px;line-height:1.45}.rule strong{display:block;color:#101828;font-size:13px;margin-bottom:2px}
+.status{margin-top:18px}.progress{height:8px;background:#eaecf0;border-radius:99px;overflow:hidden}.bar{height:100%;width:0;background:#111827;transition:.25s}.status-text{margin-top:8px;color:#667085;font-size:13px}
+.message{padding:13px 15px;border-radius:12px;font-size:13px;line-height:1.5}.error{color:#b42318;background:#fef3f2}.success{color:#067647;background:#ecfdf3}
+.result{display:none;margin-top:18px;border:1px solid #eaecf0;border-radius:18px;padding:16px}.preview{display:block;width:100%;max-height:430px;object-fit:contain;border-radius:12px;background:#f2f4f7}
+.badge{display:inline-flex;margin:14px 0 10px;padding:6px 9px;border-radius:999px;background:#ecfdf3;color:#067647;font-size:12px;font-weight:800}
+.details{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.detail{background:#f8fafc;border-radius:11px;padding:11px;font-size:12px;color:#667085}.detail b{display:block;color:#101828;margin-bottom:3px}
+.download{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px 18px;background:#111827;color:#fff;font-weight:800;cursor:pointer;font-size:14px}.download:hover{background:#000}
+footer{text-align:center;color:#667085;font-size:12px;line-height:1.6;padding:18px 0 0}.footer-name{font-weight:800;color:#344054}
+@media(max-width:600px){.page{width:calc(100% - 20px);padding-top:28px}.card{padding:16px;border-radius:19px}.rules,.details{grid-template-columns:1fr}.drop{padding:40px 15px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="header">
+<div class="logo">BAYENTICS</div>
+<h1>LABXNOVA IMAGE CONVERTER</h1>
+<p class="subtitle">Upload one image and the system will automatically crop, resize and prepare it to meet the LABXNOVA image requirements.</p>
+</header>
+
+<section class="card">
+<label class="drop" id="dropZone" for="fileInput">
+<input id="fileInput" type="file" accept="image/*">
+<div class="icon">🖼️</div>
+<span class="drop-title">Upload one image</span>
+<span class="drop-text">Click to choose or drag and drop · Maximum input: 15 MB</span>
+</label>
+
+<div class="rules">
+<div class="rule"><strong>Minimum file size</strong>Output must be at least 1 MB.</div>
+<div class="rule"><strong>Shorter side</strong>Output is at least 1080 px.</div>
+<div class="rule"><strong>Allowed ratios</strong>4:3 · 3:4 · 16:9 · 9:16 · 1:1 · 3:2</div>
+<div class="rule"><strong>Allowed ratios</strong>2:3 · 4:5 · 5:4 · 21:9 · 9:21</div>
+</div>
+
+<div class="status" id="status"></div>
+
+<section class="result" id="result">
+<img id="preview" class="preview" alt="Processed image preview">
+<div class="badge">✓ REQUIREMENTS PASSED</div>
+<div class="details">
+<div class="detail"><b>Dimensions</b><span id="dimensions"></span></div>
+<div class="detail"><b>Aspect ratio</b><span id="ratio"></span></div>
+<div class="detail"><b>File size</b><span id="size"></span></div>
+<div class="detail"><b>Format</b><span>JPEG</span></div>
+</div>
+<button class="download" id="downloadButton">Download processed image</button>
+</section>
+</section>
+
+<footer>Managed by <span class="footer-name">SHEM OLUWATOBI</span> +2349049196383</footer>
+</main>
+
+<script>
+const fileInput=document.getElementById("fileInput");
+const dropZone=document.getElementById("dropZone");
+const statusBox=document.getElementById("status");
+const result=document.getElementById("result");
+const preview=document.getElementById("preview");
+const downloadButton=document.getElementById("downloadButton");
+const dimensions=document.getElementById("dimensions");
+const ratio=document.getElementById("ratio");
+const size=document.getElementById("size");
+let outputBlob=null,outputFilename="image_LABXNOVA.jpg",previewUrl=null;
+
+function esc(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}
+function mb(bytes){return (bytes/(1024*1024)).toFixed(2)+" MB"}
+function status(message,type="normal"){
+ if(type==="error"){statusBox.innerHTML=`<div class="message error">${esc(message)}</div>`;return}
+ if(type==="success"){statusBox.innerHTML=`<div class="message success">${esc(message)}</div>`;return}
+ statusBox.innerHTML=`<div class="progress"><div class="bar" id="bar"></div></div><div class="status-text">${esc(message)}</div>`;
+}
+function progress(n){const b=document.getElementById("bar");if(b)b.style.width=n+"%"}
+function readData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("Could not read the selected image."));r.readAsDataURL(file)})}
+
+async function processImage(file){
+ result.style.display="none";outputBlob=null;
+ if(!file)return;
+ if(!file.type.startsWith("image/")){status("Please upload a valid image file.","error");return}
+ if(file.size>15*1024*1024){status("The input image is larger than the 15 MB limit.","error");return}
+ try{
+  status("Reading image…");progress(15);
+  const dataUrl=await readData(file);
+  progress(35);status("Uploading image for processing…");progress(45);
+  const response=await fetch("/api/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:dataUrl.split(",")[1],filename:file.name})});
+  progress(70);
+  const text=await response.text();
+  let data;
+  try{data=JSON.parse(text)}catch(e){throw new Error(`Processing server returned an invalid response (${response.status}).`)}
+  if(!response.ok||!data.ok)throw new Error(data.error||"The image could not be processed.");
+  if(!data.image)throw new Error("The server did not return the processed image.");
+  const binary=atob(data.image),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  outputBlob=new Blob([bytes],{type:"image/jpeg"});
+  if(outputBlob.size<1024*1024)throw new Error("The processed file is below the 1 MB requirement.");
+  if(Math.min(data.output.width,data.output.height)<1080)throw new Error("The processed image does not meet the 1080 px requirement.");
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=URL.createObjectURL(outputBlob);preview.src=previewUrl;outputFilename=data.filename;
+  dimensions.textContent=`${data.output.width} × ${data.output.height} px`;
+  ratio.textContent=data.output.ratio;size.textContent=mb(outputBlob.size);
+  progress(100);status("Image processed successfully.","success");result.style.display="block";
+ }catch(e){console.error(e);status(e.message||"Something went wrong while processing the image.","error")}
+}
+fileInput.addEventListener("change",()=>{if(fileInput.files[0])processImage(fileInput.files[0])});
+["dragenter","dragover"].forEach(n=>dropZone.addEventListener(n,e=>{e.preventDefault();dropZone.classList.add("drag")}));
+["dragleave","drop"].forEach(n=>dropZone.addEventListener(n,e=>{e.preventDefault();dropZone.classList.remove("drag")}));
+dropZone.addEventListener("drop",e=>{if(e.dataTransfer.files[0])processImage(e.dataTransfer.files[0])});
+downloadButton.addEventListener("click",()=>{
+ if(!outputBlob)return;
+ const url=URL.createObjectURL(outputBlob),a=document.createElement("a");
+ a.href=url;a.download=outputFilename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
