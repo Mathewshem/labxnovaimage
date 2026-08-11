@@ -91,7 +91,7 @@ def final_valid(width, height, data, ratio):
         abs(actual - expected) < 0.002
     )
 
-class Handler(BaseHTTPRequestHandler):
+class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
